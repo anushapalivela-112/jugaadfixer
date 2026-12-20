@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JugaadFixer — Safe Appliance Triage</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <main class="max-w-md mx-auto px-4 py-6 space-y-5">
+    <!-- Header -->
+    <header class="flex items-center justify-between">
+      <div>
+        <div class="inline-flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+          <span class="text-xs font-semibold tracking-wider uppercase text-emerald-400">Built on AWS</span>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight mt-1">JugaadFixer</h1>
+        <p class="text-xs text-slate-400">Photo-first safety triage for Indian homes</p>
+      </div>
+      <span id="modeBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+        Demo Mode
+      </span>
+    </header>
+
+    <!-- Upload & Symptom Form -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl">
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-2">1. Upload Appliance Photo</label>
+        <label for="photoInput" class="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-700 rounded-xl cursor-pointer bg-slate-950/60 hover:border-emerald-500 transition overflow-hidden">
+          <div id="uploadPlaceholder" class="text-center px-4">
+            <p class="text-sm font-medium text-slate-200">Tap to snap or upload photo</p>
+            <p class="text-xs text-slate-500 mt-1">JPG / PNG — analyzed via Amazon Bedrock</p>
+          </div>
+          <img id="photoPreview" class="hidden w-full h-full object-cover" alt="Uploaded appliance preview" />
+        </label>
+        <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+      </div>
+
+      <div>
+        <label for="symptomInput" class="block text-xs font-medium text-slate-300 mb-2">2. What's happening?</label>
+        <textarea
+          id="symptomInput"
+          rows="2"
+          placeholder="e.g., Washing machine not draining water..."
+          class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        ></textarea>
+      </div>
+
+      <!-- Quick Test Chips -->
+      <div class="space-y-2">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Quick Test Scenarios</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-chip="Clogged washing machine drain filter, water not draining" class="chip-btn text-xs px-3 py-1.5 rounded-full bg-emerald-950/60 text-emerald-300 border border-emerald-800 hover:bg-emerald-900/60">
+            Safe: Drain filter
+          </button>
+          <button type="button" data-chip="Wi-Fi router blinking red light, no internet" class="chip-btn text-xs px-3 py-1.5 rounded-full bg-emerald-950/60 text-emerald-300 border border-emerald-800 hover:bg-emerald-900/60">
+            Safe: Wi-Fi router
+          </button>
+          <button type="button" data-chip="Burnt MCB breaker with black soot and smoke smell" class="chip-btn text-xs px-3 py-1.5 rounded-full bg-rose-950/60 text-rose-300 border border-rose-800 hover:bg-rose-900/60">
+            High Risk: Burnt MCB
+          </button>
+          <button type="button" data-chip="Sparking wall socket near kitchen sink" class="chip-btn text-xs px-3 py-1.5 rounded-full bg-rose-950/60 text-rose-300 border border-rose-800 hover:bg-rose-900/60">
+            High Risk: Sparking socket
+          </button>
+          <button type="button" data-chip="Leaking hot water geyser pipe under high pressure" class="chip-btn text-xs px-3 py-1.5 rounded-full bg-rose-950/60 text-rose-300 border border-rose-800 hover:bg-rose-900/60">
+            High Risk: Geyser leak
+          </button>
+        </div>
+      </div>
+
+      <button
+        id="diagnoseBtn"
+        type="button"
+        class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] transition text-slate-950 font-semibold text-sm shadow-lg shadow-emerald-500/20"
+      >
+        Run Safety Triage
+      </button>
+
+      <!-- Optional API Gateway URL -->
+      <details class="text-xs text-slate-400">
+        <summary class="cursor-pointer hover:text-slate-200">API Gateway Endpoint Settings</summary>
+        <div class="mt-2 space-y-1.5">
+          <input
+            id="apiUrlInput"
+            type="url"
+            placeholder="https://your-api-id.execute-api.ap-south-1.amazonaws.com/diagnose"
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-slate-200"
+          />
+          <p class="text-[11px] text-slate-500">Leave blank to run offline demo mode with identical JSON schema.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- Loading State -->
+    <section id="loadingCard" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 text-center space-y-2">
+      <div class="mx-auto h-7 w-7 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin"></div>
+      <p class="text-sm font-medium text-slate-200">Strands Agent inspecting hazard risk...</p>
+      <p class="text-xs text-slate-400">Checking safety tripwires &amp; INR part pricing</p>
+    </section>
+
+    <!-- Dynamic Result Container -->
+    <section id="resultContainer" class="hidden space-y-3"></section>
+
+    <!-- Footer -->
+    <footer class="text-center text-[11px] text-slate-500 pt-2">
+      Powered by AWS Amplify · API Gateway · Lambda · Strands Agents · Bedrock · Location · DynamoDB
+    </footer>
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-600 text-white text-xs px-4 py-2 rounded-full shadow-lg">
+    WhatsApp summary copied!
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
